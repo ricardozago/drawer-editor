@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drawer Editor | Editor Paramétrico de Divisória de Gaveta 3D</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Three.js and OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header -->
+    <header class="top-nav">
+      <div class="brand">
+        <div class="logo-badge">🍱 3D</div>
+        <div class="brand-text">
+          <h1>Drawer Editor <span class="tag">3D Parametric</span></h1>
+          <p class="subtitle">Editor de Organizador e Divisória de Gaveta 100% no Navegador</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Presets Selector -->
+        <div class="preset-selector-wrapper">
+          <label for="presetSelect">Modelos Prontos:</label>
+          <select id="presetSelect" class="select-input">
+            <option value="">Carregando modelos...</option>
+          </select>
+        </div>
+
+        <!-- History Undo/Redo -->
+        <div class="history-group">
+          <button id="btnUndo" class="btn-icon" title="Desfazer (Ctrl+Z)" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          </button>
+          <button id="btnRedo" class="btn-icon" title="Refazer (Ctrl+Y)" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+          </button>
+          <button id="btnReset" class="btn-icon" title="Reiniciar para Padrão">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+
+        <!-- Project File I/O -->
+        <button id="btnSaveJson" class="btn-outline" title="Salvar arquivo do projeto (.json)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Salvar
+        </button>
+        <label for="fileLoadJson" class="btn-outline file-label" title="Abrir projeto salvo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Abrir
+          <input type="file" id="fileLoadJson" accept=".json,.drawer,.bento" style="display:none">
+        </label>
+
+        <!-- Primary Export Button -->
+        <button id="btnExportSTL" class="btn-primary" title="Gerar e baixar arquivo STL estanque">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Baixar STL
+        </button>
+        <button id="btnExport3MF" class="btn-secondary" title="Gerar e baixar arquivo 3MF">
+          3MF
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: 3 Columns (Parameters | 2D Layout & 3D Viewer | Stats & Presets) -->
+    <div class="workspace">
+      <!-- Left Sidebar: Parametric Controls -->
+      <aside class="sidebar-params custom-scrollbar">
+        <!-- Section: Outer Dimensions -->
+        <div class="param-card">
+          <div class="card-title">
+            <span class="icon">📐</span>
+            <h3>Dimensões Externas</h3>
+          </div>
+          <div class="control-row">
+            <div class="label-group">
+              <label for="inputWidth">Largura (X)</label>
+              <span class="val-badge" id="valWidth">160 mm</span>
+            </div>
+            <div class="input-slider-pair">
+              <input type="range" id="rangeWidth" min="50" max="350" step="1" value="160">
+              <input type="number" id="inputWidth" min="40" max="450" step="1" value="160">
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="label-group">
+              <label for="inputDepth">Profundidade (Y)</label>
+              <span class="val-badge" id="valDepth">120 mm</span>
+            </div>
+            <div class="input-slider-pair">
+              <input type="range" id="rangeDepth" min="50" max="350" step="1" value="120">
+              <input type="number" id="inputDepth" min="40" max="450" step="1" value="120">
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="label-group">
+              <label for="inputHeight">Altura (Z)</label>
+              <span class="val-badge" id="valHeight">40 mm</span>
+            </div>
+            <div class="input-slider-pair">
+              <input type="range" id="rangeHeight" min="15" max="150" step="1" value="40">
+              <input type="number" id="inputHeight" min="10" max="200" step="1" value="40">
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: Walls & Bottom -->
+        <div class="param-card">
+          <div class="card-title">
+            <span class="icon">🧱</span>
+            <h3>Paredes & Fundo</h3>
+          </div>
+          <div class="control-row">
+            <div class="label-group">
+              <label for="rangeWall">Espessura da Parede</label>
+              <span class="val-badge" id="valWall">2.0 mm</span>
+            </div>
+            <div class="input-slider-pair">
+              <input type="range" id="rangeWall" min="1.2" max="5.0" step="0.2" value="2.0">
+              <input type="number" id="inputWall" min="1.0" max="8.0" step="0.1" value="2.0">
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="label-group">
+              <label for="rangeFloor">Espessura do Fundo</label>
+              <span class="val-badge" id="valFloor">2.0 mm</span>
+            </div>
+            <div class="input-slider-pair">
+              <input type="range" id="rangeFloor" min="1.2" max="5.0" step="0.2" value="2.0">
+              <input type="number" id="inputFloor" min="1.0" max="8.0" step="0.1" value="2.0">
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="label-group">
+              <label for="rangeOuterRadius">Raio dos Cantos (Externo)</label>
+              <span class="val-badge" id="valOuterRadius">4.0 mm</span>
+            </div>
+            <div class="input-slider-pair">
+              <input type="range" id="rangeOuterRadius" min="0" max="15" step="0.5" value="4.0">
+              <input type="number" id="inputOuterRadius" min="0" max="25" step="0.5" value="4.0">
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="label-group">
+              <label for="rangeScoopRadius">Scoop do Fundo (Rampa para dedos)</label>
+              <span class="val-badge" id="valScoopRadius">2.5 mm</span>
+            </div>
+            <div class="input-slider-pair">
+              <input type="range" id="rangeScoopRadius" min="0" max="6" step="0.5" value="2.5">
+              <input type="number" id="inputScoopRadius" min="0" max="10" step="0.5" value="2.5">
+            </div>
+            <small class="helper-text">Rampa arredondada para retirar parafusos e miudezas com facilidade.</small>
+          </div>
+        </div>
+
+        <!-- Section: Bento3D Advanced Features -->
+        <div class="param-card">
+          <div class="card-title">
+            <span class="icon">✨</span>
+            <h3>Recursos Avançados</h3>
+          </div>
+
+          <!-- Wall Pattern (Tipo de Parede) -->
+          <div class="control-row">
+            <div class="label-group">
+              <label for="selectWallPattern">Padrão das Paredes</label>
+              <span class="val-badge" id="valWallPattern">Sólida</span>
+            </div>
+            <select id="selectWallPattern" class="select-input">
+              <option value="solid">Sólida (Padrão)</option>
+              <option value="hex">Favo de Mel (Hex / Mesh)</option>
+              <option value="circular">Furadinho Circular</option>
+              <option value="slots">Fendas Verticais</option>
+            </select>
+          </div>
+
+          <!-- Wall Pattern Sub-options -->
+          <div id="patternOptions" class="sub-options-card" style="display:none">
+            <div class="control-row">
+              <div class="label-group">
+                <label for="rangeHoleSize">Tamanho do Furo</label>
+                <span class="val-badge" id="valHoleSize">3.0 mm</span>
+              </div>
+              <div class="input-slider-pair">
+                <input type="range" id="rangeHoleSize" min="1.5" max="6.0" step="0.5" value="3.0">
+                <input type="number" id="inputHoleSize" min="1.0" max="8.0" step="0.5" value="3.0">
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="label-group">
+                <label for="rangeSpacing">Espaçamento</label>
+                <span class="val-badge" id="valSpacing">8.0 mm</span>
+              </div>
+              <div class="input-slider-pair">
+                <input type="range" id="rangeSpacing" min="4.0" max="16.0" step="0.5" value="8.0">
+                <input type="number" id="inputSpacing" min="3.0" max="20.0" step="0.5" value="8.0">
+              </div>
+            </div>
+
+            <div class="control-row">
+              <label for="selectPatternWalls" style="font-size:0.78rem;color:var(--text-muted)">Aplicar em:</label>
+              <select id="selectPatternWalls" class="select-input">
+                <option value="all">Todas as 4 Paredes</option>
+                <option value="sides">Apenas Laterais (Esq / Dir)</option>
+                <option value="front_back">Apenas Frente e Trás</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Partition Height -->
+          <div class="control-row">
+            <div class="label-group">
+              <label for="rangePartHeight">Altura dos Divisores</label>
+              <span class="val-badge" id="valPartHeight">100% (38 mm)</span>
+            </div>
+            <div class="input-slider-pair">
+              <input type="range" id="rangePartHeight" min="25" max="100" step="5" value="100">
+              <input type="number" id="inputPartHeight" min="20" max="100" step="1" value="100">
+            </div>
+            <small class="helper-text">Paredes internas mais baixas facilitam pegar itens compridos (ex: canetas, réguas).</small>
+          </div>
+
+          <!-- Stacking Lip Toggle -->
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <strong>Empilhável (Stackable Rim)</strong>
+              <span>Degrau inferior e rebaixo superior para travar várias bandejas</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="checkStackable" checked>
+              <span class="slider-round"></span>
+            </label>
+          </div>
+
+          <!-- Finger Pull Toggle -->
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <strong>Puxador de Dedo (Finger Pull)</strong>
+              <span>Entalhe arredondado na parede frontal para retirar a bandeja</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="checkFingerPull">
+              <span class="slider-round"></span>
+            </label>
+          </div>
+
+          <!-- Finger Pull Sub-options -->
+          <div id="fingerPullOptions" class="sub-options-card" style="display:none">
+            <div class="control-row">
+              <div class="label-group">
+                <label for="rangeFingerPullW">Largura do Entalhe</label>
+                <span class="val-badge" id="valFingerPullW">32 mm</span>
+              </div>
+              <div class="input-slider-pair">
+                <input type="range" id="rangeFingerPullW" min="16" max="60" step="2" value="32">
+                <input type="number" id="inputFingerPullW" min="10" max="80" step="1" value="32">
+              </div>
+            </div>
+            <div class="control-row">
+              <div class="label-group">
+                <label for="rangeFingerPullD">Profundidade do Entalhe</label>
+                <span class="val-badge" id="valFingerPullD">12 mm</span>
+              </div>
+              <div class="input-slider-pair">
+                <input type="range" id="rangeFingerPullD" min="6" max="25" step="1" value="12">
+                <input type="number" id="inputFingerPullD" min="4" max="30" step="1" value="12">
+              </div>
+            </div>
+          </div>
+
+          <!-- Label Holder Tab -->
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <strong>Aba para Etiqueta (45°)</strong>
+              <span>Superfície inclinada na frente para etiquetas de identificação</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="checkLabelHolder">
+              <span class="slider-round"></span>
+            </label>
+          </div>
+
+          <!-- Label Holder Sub-options -->
+          <div id="labelHolderOptions" class="sub-options-card" style="display:none">
+            <div class="control-row">
+              <div class="label-group">
+                <label for="rangeLabelW">Largura da Aba</label>
+                <span class="val-badge" id="valLabelW">60 mm</span>
+              </div>
+              <div class="input-slider-pair">
+                <input type="range" id="rangeLabelW" min="25" max="100" step="5" value="60">
+                <input type="number" id="inputLabelW" min="20" max="150" step="1" value="60">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: 3D Printer Bed Footprint -->
+        <div class="param-card">
+          <div class="card-title">
+            <span class="icon">🖨️</span>
+            <h3>Mesa da Impressora 3D</h3>
+          </div>
+          <div class="control-row">
+            <select id="selectPrinter" class="select-input">
+              <option value="256,256">Bambu Lab X1 / P1 / A1 (256 x 256 mm)</option>
+              <option value="220,220">Creality Ender 3 / V3 (220 x 220 mm)</option>
+              <option value="250,210">Prusa MK3 / MK4 (250 x 210 mm)</option>
+              <option value="225,225">Elegoo Neptune 4 (225 x 225 mm)</option>
+              <option value="300,300">Creality K1 Max / CR-10 (300 x 300 mm)</option>
+              <option value="350,350">Voron 2.4 / RatRig (350 x 350 mm)</option>
+              <option value="180,180">Prusa Mini (180 x 180 mm)</option>
+            </select>
+          </div>
+          <div id="printerBedStatus" class="bed-status ok">
+            ✓ Cabe na mesa da impressora selecionada
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Viewport Area: 2D Floor Plan Editor + 3D Viewport -->
+      <main class="main-viewport">
+        <!-- Viewport Header Tabs & Quick Actions -->
+        <div class="viewport-header">
+          <div class="view-tabs">
+            <button class="view-tab active" data-tab="split">◫ Visão Dividida (2D + 3D)</button>
+            <button class="view-tab" data-tab="2d">📐 Editor de Layout (2D)</button>
+            <button class="view-tab" data-tab="3d">🧊 Visualizador 3D</button>
+          </div>
+
+          <!-- 3D Controls -->
+          <div class="viewport-tools">
+            <div class="color-palette" title="Cor do Filamento">
+              <span class="color-dot active" style="background: #e65100" data-color="#e65100" title="Laranja Prusa"></span>
+              <span class="color-dot" style="background: #00897b" data-color="#00897b" title="Turquesa Bambu"></span>
+              <span class="color-dot" style="background: #212121" data-color="#212121" title="Preto Fosco"></span>
+              <span class="color-dot" style="background: #e0e0e0" data-color="#e0e0e0" title="Branco Mármore"></span>
+              <span class="color-dot" style="background: #3949ab" data-color="#3949ab" title="Azul Royal"></span>
+              <span class="color-dot" style="background: #b71c1c" data-color="#b71c1c" title="Vermelho Fogo"></span>
+            </div>
+
+            <button id="btnToggleStackGhost" class="tool-btn" title="Exibir 2ª bandeja empilhada para testar encaixe">
+              🥞 Empilhado
+            </button>
+            <button id="btnToggleXRay" class="tool-btn" title="Modo Translúcido / Raio-X">
+              🔍 Raio-X
+            </button>
+            <button id="btnResetCamera" class="tool-btn" title="Resetar Câmera 3D">
+              🎯 Centralizar
+            </button>
+          </div>
+        </div>
+
+        <!-- Split Container -->
+        <div class="views-container split-mode" id="viewsContainer">
+          <!-- 2D Interactive Layout Plan -->
+          <div class="pane-2d" id="pane2d">
+            <div class="pane-bar">
+              <span class="pane-title">Layout dos Compartimentos (Clique na célula para dividir ou editar)</span>
+              <div class="pane-actions">
+                <span id="cellSelectionBadge" class="selection-badge">Nenhuma célula selecionada</span>
+              </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="canvas-wrapper" id="canvasWrapper">
+              <canvas id="canvas2d"></canvas>
+            </div>
+
+            <!-- Floating Cell Action Toolbar -->
+            <div class="cell-toolbar" id="cellToolbar">
+              <span class="tb-title">Ações na Célula:</span>
+              <button id="btnSplitV" class="btn-tb" title="Dividir em 2 colunas verticais">
+                ✂️ Dividir Vertical
+              </button>
+              <button id="btnSplitH" class="btn-tb" title="Dividir em 2 linhas horizontais">
+                ✂️ Dividir Horizontal
+              </button>
+              <button id="btnSplitGrid" class="btn-tb" title="Dividir em Grade 2x2">
+                ➗ Grade 2x2
+              </button>
+              <button id="btnMergeCell" class="btn-tb danger" title="Remover divisória e mesclar com célula vizinha">
+                🗑️ Mesclar / Excluir
+              </button>
+              <div class="tb-sep"></div>
+              <div class="tb-dim-group" title="Largura do compartimento selecionado (mm)">
+                <label for="inputCellW">L:</label>
+                <input type="number" id="inputCellW" class="tb-num-input" min="5" max="450" step="0.5">
+                <span>mm</span>
+              </div>
+              <div class="tb-dim-group" title="Profundidade do compartimento selecionado (mm)">
+                <label for="inputCellD">P:</label>
+                <input type="number" id="inputCellD" class="tb-num-input" min="5" max="450" step="0.5">
+                <span>mm</span>
+              </div>
+              <div class="tb-sep"></div>
+              <input type="text" id="inputCellName" class="tb-input" placeholder="Nome do compartimento" title="Nome do compartimento">
+            </div>
+          </div>
+
+          <!-- 3D Viewport -->
+          <div class="pane-3d" id="pane3d">
+            <div id="threeContainer" class="three-container"></div>
+            <!-- 3D Camera Shortcuts Overlay -->
+            <div class="camera-overlay">
+              <button class="cam-btn" data-view="iso">Isométrica</button>
+              <button class="cam-btn" data-view="top">Superior (Planta)</button>
+              <button class="cam-btn" data-view="front">Frontal</button>
+            </div>
+            <!-- Loading Indicator -->
+            <div id="meshLoader" class="mesh-loader" style="display:none">
+              <div class="spinner"></div>
+              <span>Processando Geometria CAD Estanque...</span>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Sidebar: Statistics & Slicer Printability Info -->
+      <aside class="sidebar-stats custom-scrollbar">
+        <!-- Printability & Filament Stats -->
+        <div class="stat-card primary-card">
+          <div class="stat-header">
+            <span class="icon">🚀</span>
+            <h3>Pronto para Fatiamento</h3>
+          </div>
+          <div class="badge-row">
+            <span class="badge-success">✓ 100% Watertight (Manifold)</span>
+            <span class="badge-info" id="statCompartments">3 Compartimentos</span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Peso Estimado (PLA)</span>
+              <span class="stat-val" id="statWeightPla">-- g</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Volume de Material</span>
+              <span class="stat-val" id="statVolume">-- cm³</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Tempo Aprox. Impressão</span>
+              <span class="stat-val" id="statPrintTime">-- min</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Triângulos da Malha</span>
+              <span class="stat-val" id="statTriangles">--</span>
+            </div>
+          </div>
+
+          <!-- Material Weight Table -->
+          <div class="material-table">
+            <div class="mat-row">
+              <span>PETG (1.27 g/cm³)</span>
+              <strong id="statWeightPetg">-- g</strong>
+            </div>
+            <div class="mat-row">
+              <span>ABS / ASA (1.04 g/cm³)</span>
+              <strong id="statWeightAbs">-- g</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compartments List Breakdown -->
+        <div class="stat-card">
+          <div class="card-title">
+            <span class="icon">📋</span>
+            <h3>Medidas dos Compartimentos</h3>
+          </div>
+          <div class="cells-list custom-scrollbar" id="cellsList">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- 3D Print Settings Recommendations -->
+        <div class="stat-card tips-card">
+          <div class="card-title">
+            <span class="icon">💡</span>
+            <h3>Dicas de Fatiamento (Cura / Bambu / Prusa)</h3>
+          </div>
+          <ul class="tips-list">
+            <li><strong>Altura de Camada:</strong> 0.20mm ou 0.28mm (Draft rápida)</li>
+            <li><strong>Paredes / Perímetros:</strong> 3 a 4 perímetros (elimina infill nas paredes finas)</li>
+            <li><strong>Preenchimento (Infill):</strong> 15% Gyroid ou Grid</li>
+            <li><strong>Suportes:</strong> Não necessários (desenhado para imprimir sem suportes!)</li>
+            <li><strong>Borda (Brim):</strong> Opcional se sua mesa tiver boa aderência</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="presets.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
