@@ -256,6 +256,30 @@ function init2DCanvas() {
   canvas.addEventListener("mousemove", onCanvasMouseMove);
   canvas.addEventListener("mousedown", onCanvasMouseDown);
   window.addEventListener("mouseup", onCanvasMouseUp);
+
+  // Touch interaction for smartphones / tablets
+  canvas.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    onCanvasMouseMove(touch, 14);
+    onCanvasMouseDown(touch);
+    if (state.dragDivider || state.hoveredCellId) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  canvas.addEventListener("touchmove", (e) => {
+    if (e.touches.length !== 1 || !state.dragDivider) return;
+    e.preventDefault();
+    onCanvasMouseMove(e.touches[0], 14);
+  }, { passive: false });
+
+  canvas.addEventListener("touchend", () => {
+    onCanvasMouseUp();
+  });
+  canvas.addEventListener("touchcancel", () => {
+    onCanvasMouseUp();
+  });
 }
 
 function resize2DCanvas() {
@@ -443,7 +467,7 @@ function getCanvasMousePos(e) {
   };
 }
 
-function onCanvasMouseMove(e) {
+function onCanvasMouseMove(e, hitPadding = 5) {
   const pos = getCanvasMousePos(e);
   const cfg = state.config;
   const { innerW, innerD } = getTrayInnerBounds();
@@ -493,7 +517,6 @@ function onCanvasMouseMove(e) {
   // Check hover over dividers
   const dividers = findDividers(cfg.layout, 0, 0, innerW, innerD, cfg.wall_thickness);
   let foundDiv = null;
-  const hitPadding = 5;
 
   for (const div of dividers) {
     const dx = innerX + toDim(div.x) - (div.direction === "vertical" ? hitPadding : 0);
