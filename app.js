@@ -303,7 +303,7 @@ function draw2D() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const cfg = state.config;
-  const padding = 45;
+  const padding = canvas.width < 460 ? 28 : 45;
   const availW = canvas.width - padding * 2;
   const availH = canvas.height - padding * 2;
 
@@ -895,6 +895,7 @@ function initThree() {
 function onThreeResize() {
   const container = document.getElementById("threeContainer");
   if (!container || !renderer || !camera) return;
+  if (container.clientWidth === 0 || container.clientHeight === 0) return;
   camera.aspect = container.clientWidth / container.clientHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(container.clientWidth, container.clientHeight);
@@ -1690,8 +1691,21 @@ function renderAll(update3D = true) {
 
 // Initialization on DOM Ready
 window.addEventListener("DOMContentLoaded", () => {
+  if (window.innerWidth <= 768) {
+    state.activeTab = "2d";
+    const container = document.getElementById("viewsContainer");
+    if (container) container.className = "views-container tab-2d";
+    document.querySelectorAll(".view-tab").forEach((t) => {
+      t.classList.toggle("active", t.dataset.tab === "2d");
+    });
+  }
+
   init2DCanvas();
-  initThree();
+  try {
+    initThree();
+  } catch (err) {
+    console.warn("WebGL init warning:", err);
+  }
   bindInputs();
   pushHistory();
   renderAll();

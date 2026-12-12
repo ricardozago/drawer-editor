@@ -640,7 +640,7 @@ input:checked + .slider-round:before {
   border: 1px solid var(--border-color);
   padding: 6px 12px;
   border-radius: var(--radius-md);
-  display: flex;
+  display: none;
   align-items: center;
   gap: 8px;
   box-shadow: var(--shadow-md);
@@ -918,6 +918,10 @@ input:checked + .slider-round:before {
 /* =========================================================
    Responsive Layout: Tablets & Smartphones
    ========================================================= */
+.show-sm {
+  display: none;
+}
+
 #canvas2d,
 #threeContainer {
   touch-action: none;
@@ -936,9 +940,9 @@ input:checked + .slider-round:before {
 
   .top-nav {
     height: auto;
-    padding: 10px 12px;
+    padding: 8px 12px;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
   }
 
   .brand-text .subtitle {
@@ -948,12 +952,13 @@ input:checked + .slider-round:before {
   .header-actions {
     width: 100%;
     flex-wrap: wrap;
-    gap: 8px;
-    justify-content: flex-start;
+    gap: 6px;
+    justify-content: space-between;
   }
 
   .preset-selector-wrapper {
     width: 100%;
+    gap: 6px;
   }
 
   .preset-selector-wrapper .select-input {
@@ -1009,25 +1014,49 @@ input:checked + .slider-round:before {
     gap: 8px;
   }
 
+  .view-tabs {
+    width: 100%;
+    display: flex;
+    gap: 4px;
+  }
+
+  .view-tab {
+    flex: 1;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    padding: 7px 8px;
+  }
+
   .viewport-tools {
     width: 100%;
-    flex-wrap: wrap;
-    justify-content: space-between;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
     gap: 6px;
+    padding-bottom: 2px;
   }
 
-  .printer-bed-selector {
-    flex: 1;
-    min-width: 180px;
+  .viewport-tools::-webkit-scrollbar {
+    display: none;
   }
 
-  .printer-bed-selector .select-input-sm {
-    width: 100%;
-    max-width: 100%;
+  .viewport-tools > * {
+    flex-shrink: 0;
+  }
+
+  .pane-bar {
+    height: auto;
+    min-height: 34px;
+    padding: 6px 10px;
+    gap: 6px;
+    flex-wrap: wrap;
   }
 
   .views-container.split-mode {
-    min-height: 540px;
+    min-height: 520px;
   }
 
   .pane-2d,
@@ -1036,25 +1065,39 @@ input:checked + .slider-round:before {
   }
 
   .canvas-wrapper {
-    min-height: 220px;
+    min-height: 240px;
   }
 
   .three-container {
-    min-height: 240px;
+    min-height: 260px;
   }
 
   .views-container.tab-2d .pane-2d,
   .views-container.tab-3d .pane-3d {
-    min-height: 360px;
-    height: 56dvh;
-    max-height: 520px;
+    min-height: 300px;
+    height: 48dvh;
+    max-height: 460px;
   }
 
   .cell-toolbar {
+    position: static;
+    transform: none;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
     flex-wrap: wrap;
     gap: 6px;
-    padding: 8px 10px;
-    position: static;
+    padding: 10px 12px;
+    box-shadow: none;
+  }
+
+  .cell-toolbar .tb-title,
+  .cell-toolbar .tb-sep {
+    display: none;
   }
 
   .tb-input {
@@ -1063,9 +1106,30 @@ input:checked + .slider-round:before {
   }
 }
 
-@media (max-width: 520px) {
-  .brand-text h1 {
+@media (max-width: 640px) {
+  .hide-sm {
+    display: none !important;
+  }
+
+  .show-sm {
+    display: inline;
+  }
+
+  .logo-badge {
     font-size: 1rem;
+    padding: 4px 8px;
+  }
+
+  .brand-text h1 {
+    font-size: 0.98rem;
+  }
+
+  .brand-text .tag {
+    display: none;
+  }
+
+  .preset-selector-wrapper label {
+    display: none;
   }
 
   .btn-primary,
@@ -1073,7 +1137,7 @@ input:checked + .slider-round:before {
   .btn-outline,
   .btn-icon,
   .view-tab {
-    min-height: 36px;
+    min-height: 34px;
   }
 
   .btn-primary,
@@ -1083,15 +1147,20 @@ input:checked + .slider-round:before {
     font-size: 0.78rem;
   }
 
+  #btnExportSTL {
+    flex: 1;
+    justify-content: center;
+  }
+
   .input-slider-pair input[type="range"] {
     min-width: 0;
   }
 
   .camera-overlay {
-    bottom: 8px;
+    top: 8px;
     right: 8px;
-    flex-wrap: wrap;
-    gap: 4px;
+    bottom: auto;
+    gap: 3px;
   }
 
   .cam-btn {

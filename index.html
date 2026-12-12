@@ -337,9 +337,18 @@
         <!-- Viewport Header Tabs & Quick Actions -->
         <div class="viewport-header">
           <div class="view-tabs">
-            <button class="view-tab active" data-tab="split">◫ Visão Dividida (2D + 3D)</button>
-            <button class="view-tab" data-tab="2d">📐 Editor de Layout (2D)</button>
-            <button class="view-tab" data-tab="3d">🧊 Visualizador 3D</button>
+            <button class="view-tab active" data-tab="split">
+              <span class="hide-sm">◫ Visão Dividida (2D + 3D)</span>
+              <span class="show-sm">◫ 2D + 3D</span>
+            </button>
+            <button class="view-tab" data-tab="2d">
+              <span class="hide-sm">📐 Editor de Layout (2D)</span>
+              <span class="show-sm">📐 Editor 2D</span>
+            </button>
+            <button class="view-tab" data-tab="3d">
+              <span class="hide-sm">🧊 Visualizador 3D</span>
+              <span class="show-sm">🧊 3D</span>
+            </button>
           </div>
 
           <!-- 3D Controls -->
@@ -370,9 +379,9 @@
           <!-- 2D Interactive Layout Plan -->
           <div class="pane-2d" id="pane2d">
             <div class="pane-bar">
-              <span class="pane-title">Layout dos Compartimentos (Clique na célula para dividir ou editar)</span>
+              <span class="pane-title">Layout 2D <span class="hide-sm">(Clique na célula para dividir ou editar)</span></span>
               <div class="pane-actions">
-                <span id="cellSelectionBadge" class="selection-badge">Nenhuma célula selecionada</span>
+                <span id="cellSelectionBadge" class="selection-badge">Toque numa célula</span>
               </div>
             </div>
 
